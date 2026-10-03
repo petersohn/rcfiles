@@ -223,3 +223,6 @@ fi
 
 source_if_available "${FZF_PATH}/completion.zsh"
 source_if_available "${FZF_PATH}/key-bindings.zsh"
+
+# opencode
+export PATH=/home/petersohn/.opencode/bin:$PATH
