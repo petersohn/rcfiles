@@ -12,7 +12,7 @@ fi
 if [[ ! -e "$venv_path" ]]; then
     python -m virtualenv "$venv_path"
     source "${venv_path}/bin/activate"
-    python -m pip install homeassistant-cli
+    python -m pip install git+https://github.com/home-assistant-ecosystem/home-assistant-cli@dev
 else
     source "${venv_path}/bin/activate"
 fi
