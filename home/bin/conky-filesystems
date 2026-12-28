@@ -1,0 +1,29 @@
+#!/bin/bash
+
+findmnt -rnUv -o SOURCE,TARGET | while read -r source target; do
+    case "$source" in
+        /dev/nvme*|/dev/sd*|/dev/mapper/*) ;;
+        /dev/dm-[0-9]*) test -r "/sys/class/block/${source#/dev/}/dm/name" || continue ;;
+        *) continue ;;
+    esac
+
+    printf -v path '%b' "$target"
+    label=${path//$'\n'/\\n}
+    label=${label//\$/\$\$}
+    label=${label//\#/\\\#}
+
+    case "$path" in
+        *'{'*|*'}'*|*$'\n'*)
+            # Braces and newlines cannot safely appear in Conky variable arguments.
+            read -r used size percentage < <(df -h --output=used,size,pcent -- "$path" | tail -n 1)
+            [[ "$percentage" =~ ^([0-9]+)%$ ]] || continue
+            percentage=${BASH_REMATCH[1]}
+            (( percentage > 100 )) && percentage=100
+            printf ' %s ${color}%s/%s ${lua_bar 6 conky_parse %s}\n' "$label" "$used" "$size" "$percentage"
+            ;;
+        *)
+            printf ' %s $color${fs_used %s}/${fs_size %s} ${fs_bar 6 %s}\n' \
+                "$label" "$path" "$path" "$path"
+            ;;
+    esac
+done

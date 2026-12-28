@@ -53,20 +53,52 @@ conky.config = {
     use_xft = true,
 }
 
+local local_config = os.getenv('HOME') .. '/.conkyrc.local'
+local file = io.open(local_config, 'r')
+if file then
+    file:close()
+    dofile(local_config)
+end
+
+local function color_by_threshold(metric, display, yellow, red)
+    return ('${if_match %s >= %s}${color red}${else}' ..
+            '${if_match %s >= %s}${color yellow}${endif}${endif}%s${color}')
+        :format(metric, red, metric, yellow, display)
+end
+
+local cpu_count
+local cpu_query = io.popen('getconf _NPROCESSORS_ONLN 2>/dev/null', 'r')
+if cpu_query then
+    cpu_count = cpu_query:read('*n')
+    cpu_query:close()
+end
+
+local function load_average(period)
+    local metric = ('${loadavg %d}'):format(period)
+    if not cpu_count or cpu_count < 1 then
+        return metric
+    end
+    return color_by_threshold(metric, metric, ('%.2f'):format(cpu_count * 0.6),
+        ('%.2f'):format(cpu_count))
+end
+
 -- Variables: https://conky.cc/variables
 conky.text = [[
 ${color grey}Info:$color ${scroll 32 Conky $conky_version - $sysname $nodename $kernel $machine}
 $hr
 ${color grey}Uptime:$color $uptime
 ${color grey}Frequency:$color $freq MHz
-${color grey}RAM Usage:$color $mem $memperc% ${membar 4}
-${color grey}CPU Usage:$color $cpu% ${cpubar 4}
-${color grey}Load:$color ${loadavg 1} ${loadavg 2} ${loadavg 3}
-$hr
+]] .. ([[
+${color grey}RAM Usage:$color %s
+${color grey}CPU Usage:$color %s
+${color grey}Load:$color %s %s %s
+]]):format(
+    color_by_threshold('${memperc}', '$mem $memperc% ${membar 4}', 60, 80),
+    color_by_threshold('${cpu}', '$cpu% ${cpubar 4}', 60, 80),
+    load_average(1), load_average(2), load_average(3)
+) .. [[$hr
 ${color grey}File systems:
- / $color${fs_used /}/${fs_size /} ${fs_bar 6 /}
- /home $color${fs_used /home}/${fs_size /home} ${fs_bar 6 /home}
- /local $color${fs_used /local}/${fs_size /local} ${fs_bar 6 /local}
+${execpi 5 "$HOME/bin/conky-filesystems"}
 $hr
 ${color grey}Name              PID     CPU%   MEM%
 ${color lightgrey} ${top name 1} ${top pid 1} ${top cpu 1} ${top mem 1}
