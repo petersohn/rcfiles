@@ -82,6 +82,13 @@ local function load_average(period)
         ('%.2f'):format(cpu_count))
 end
 
+local cpu_temperature = ''
+if os.execute('grep -qx k10temp /sys/class/hwmon/hwmon*/name 2>/dev/null') then
+    local metric = '${hwmon k10temp temp 1}'
+    cpu_temperature = '${color grey}CPU Temp:$color ' ..
+        color_by_threshold(metric, metric .. ' °C', 60, 80) .. '\n'
+end
+
 -- Variables: https://conky.cc/variables
 conky.text = [[
 ${color grey}Info:$color ${scroll 32 Conky $conky_version - $sysname $nodename $kernel $machine}
@@ -91,10 +98,12 @@ ${color grey}Frequency:$color $freq MHz
 ]] .. ([[
 ${color grey}RAM Usage:$color %s
 ${color grey}CPU Usage:$color %s
+%s${execpi 2 "$HOME/bin/conky-gpu"}
 ${color grey}Load:$color %s %s %s
 ]]):format(
     color_by_threshold('${memperc}', '$mem $memperc% ${membar 4}', 60, 80),
     color_by_threshold('${cpu}', '$cpu% ${cpubar 4}', 60, 80),
+    cpu_temperature,
     load_average(1), load_average(2), load_average(3)
 ) .. [[$hr
 ${color grey}File systems:
