@@ -1,0 +1,21 @@
+#!/bin/bash
+
+metrics=$(nvidia-smi --id=0 --query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu \
+    --format=csv,noheader,nounits 2>/dev/null) || exit 0
+
+csv_pattern='^([0-9]+),[[:blank:]]*([0-9]+),[[:blank:]]*([0-9]+),[[:blank:]]*([^,]*)$'
+[[ "$metrics" =~ $csv_pattern ]] || exit 0
+
+printf '${color grey}GPU Usage:$color %s%%\n${color grey}GPU RAM:$color %s / %s MiB\n' \
+    "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
+
+temperature=${BASH_REMATCH[4]}
+if [[ "$temperature" =~ ^[0-9]+$ ]]; then
+    color=''
+    if (( 10#$temperature >= 80 )); then
+        color='${color red}'
+    elif (( 10#$temperature >= 60 )); then
+        color='${color yellow}'
+    fi
+    printf '${color grey}GPU Temp:$color %s%s °C$color\n' "$color" "$temperature"
+fi
