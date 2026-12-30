@@ -16,7 +16,15 @@ fi
 
 printf '${color grey}GPU RAM:$color %s / %s MiB ${lua_bar 4 conky_parse %s}\n' \
     "$memory_used" "$memory_total" "$memory_percent"
-printf '${color grey}GPU Usage:$color %s%% ${lua_bar 4 conky_parse %s}\n' "$usage" "$usage"
+
+usage_color=''
+if (( 10#$usage >= 80 )); then
+    usage_color='${color red}'
+elif (( 10#$usage >= 60 )); then
+    usage_color='${color yellow}'
+fi
+printf '${color grey}GPU Usage:$color %s%s%% ${lua_bar 4 conky_parse %s}$color\n' \
+    "$usage_color" "$usage" "$usage"
 
 temperature=${BASH_REMATCH[4]}
 if [[ "$temperature" =~ ^[0-9]+$ ]]; then
