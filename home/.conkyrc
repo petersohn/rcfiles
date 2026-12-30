@@ -47,6 +47,7 @@ conky.config = {
     show_graph_range = false,
     show_graph_scale = false,
     stippled_borders = 0,
+    top_cpu_separate = true,
     update_interval = 2.0,
     uppercase = false,
     use_spacer = 'none',
@@ -71,6 +72,18 @@ local cpu_query = io.popen('getconf _NPROCESSORS_ONLN 2>/dev/null', 'r')
 if cpu_query then
     cpu_count = cpu_query:read('*n')
     cpu_query:close()
+end
+
+local function cpu_usage()
+    local metric = '${cpu}'
+    local cores = cpu_count or 0
+    if cores < 1 then
+        cores = 1
+    else
+        conky.config.lua_load = (conky.config.lua_load or '') .. ';~/.config/conky/cpu.lua'
+        metric = ('${lua cpu_usage %d %d}'):format(cores, conky.config.cpu_avg_samples)
+    end
+    return color_by_threshold(metric, metric .. '% ${cpubar 4}', 60 * cores, 80 * cores)
 end
 
 local function load_average(period)
@@ -102,7 +115,7 @@ ${color grey}CPU Usage:$color %s
 ${color grey}Load:$color %s %s %s
 ]]):format(
     color_by_threshold('${memperc}', '$mem $memperc% ${membar 4}', 60, 80),
-    color_by_threshold('${cpu}', '$cpu% ${cpubar 4}', 60, 80),
+    cpu_usage(),
     cpu_temperature,
     load_average(1), load_average(2), load_average(3)
 ) .. [[$hr

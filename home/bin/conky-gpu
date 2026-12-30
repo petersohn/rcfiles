@@ -6,8 +6,17 @@ metrics=$(nvidia-smi --id=0 --query-gpu=memory.used,memory.total,utilization.gpu
 csv_pattern='^([0-9]+),[[:blank:]]*([0-9]+),[[:blank:]]*([0-9]+),[[:blank:]]*([^,]*)$'
 [[ "$metrics" =~ $csv_pattern ]] || exit 0
 
-printf '${color grey}GPU RAM:$color %s / %s MiB\n${color grey}GPU Usage:$color %s%%\n' \
-    "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
+memory_used=${BASH_REMATCH[1]}
+memory_total=${BASH_REMATCH[2]}
+usage=${BASH_REMATCH[3]}
+memory_percent=0
+if (( 10#$memory_total > 0 )); then
+    memory_percent=$(( 100 * 10#$memory_used / 10#$memory_total ))
+fi
+
+printf '${color grey}GPU RAM:$color %s / %s MiB ${lua_bar 4 conky_parse %s}\n' \
+    "$memory_used" "$memory_total" "$memory_percent"
+printf '${color grey}GPU Usage:$color %s%% ${lua_bar 4 conky_parse %s}\n' "$usage" "$usage"
 
 temperature=${BASH_REMATCH[4]}
 if [[ "$temperature" =~ ^[0-9]+$ ]]; then
